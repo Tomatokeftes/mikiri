@@ -29,7 +29,7 @@ const S = {
   showSkeleton: true, showLabels: false, edit: false,
   imgs: new Map(), hoverJoint: null, drag: null, lastJoint: 13,
   series: new Set(DEFAULT_SERIES), plots: [],
-  compare: null, calibPick: null, courtPick: null, settings: null, suggestions: null,
+  compare: null, calibPick: null, courtPick: null, courtProposal: null, courtFindJob: null, settings: null, suggestions: null,
   timelineDrag: null, selectFrame: null, selectPeople: [],
   sidePage: 'movement', hideStepFor: null,
   // Off by default: what the search returns has been checked once and was
@@ -115,6 +115,7 @@ async function setProject(state) {
   S.pose = null;
   S.imgs.clear();
   S.suggestions = null;
+  S.courtProposal = null; S.courtFindJob = null;
   S.lastOptionsSynced = null;
   S.lastSmoothingSynced = null;
   S.lastTrimSynced = null;
@@ -330,6 +331,15 @@ function renderVideo() {
       const txt = sp != null ? `${sp.toFixed(1)} m/s` : (spb != null ? `${spb.toFixed(1)} bh/s` : '');
       if (txt) { ctx.font = '11px sans-serif'; ctx.fillStyle = '#000'; ctx.fillText(txt, head[0] * scale + 8, head[1] * scale + 4); ctx.fillStyle = '#fff'; ctx.fillText(txt, head[0] * scale + 7, head[1] * scale + 3); }
     }
+  }
+  // A court the finder proposes, until it is accepted or declined: its
+  // painted lines where the proposal says they are, so the eye can check
+  // them against the paint. Drawn on every frame, because a court that is
+  // right on the frame it was found on and wrong on the next is a camera
+  // that moved.
+  if (S.courtProposal && S.courtProposal.outline) {
+    ctx.strokeStyle = '#00e5ff'; ctx.lineWidth = 2;
+    for (const [[x0, y0], [x1, y1]] of S.courtProposal.outline) { ctx.beginPath(); ctx.moveTo(x0 * scale, y0 * scale); ctx.lineTo(x1 * scale, y1 * scale); ctx.stroke(); }
   }
   // court calibration points (stored, and the ones being clicked)
   const showStored = $('#show-court').checked && S.state.court && S.state.court.image_points;
@@ -832,7 +842,7 @@ function renderAll() {
   renderInfo(); renderTrim(); renderEvents(); renderOptions();
   renderVideo(); renderTimeline(); renderPlots(); renderCourt();
   renderStrokes(); renderSeams(); renderRallies(); renderMatch(); renderReview(); renderTactics(); renderDoubles(); renderTrends(); renderCoaching(); renderCameraView();
-  renderSideTabs(); renderNextStep();
+  renderSideTabs(); renderNextStep(); renderCourtProposal();
   document.body.classList.toggle('has-pose', !!S.state.has_pose);
   renderReport();
   makeRowsPressable();
@@ -960,9 +970,9 @@ function nextStep() {
   // The court comes first: with it, one tracking run follows everyone on
   // it, and a second run to add the other player is a whole clip decoded
   // and tracked again.
-  if (!court && !st.has_pose) return { text: 'Calibrate the court first.', why: 'Four clicks on its corners, and then one tracking run follows everyone on it. Skip it for a clip that does not show the court.', btn: 'Court calibration', act: openCourtModal };
+  if (!court && !st.has_pose) return { text: 'Calibrate the court first.', why: 'Mikiri looks for its painted lines and shows you what it found, or you click four corners; then one tracking run follows everyone on it. Skip it for a clip that does not show the court.', btn: 'Court calibration', act: openCourtModal };
   if (!st.has_pose) return { text: 'Set in and out, then run tracking.', why: 'With the court in, tick the other end on the same run.', btn: 'Run tracking', act: openRunModal };
-  if (!court) return { text: 'Calibrate the court.', why: 'Four clicks on its corners, for footwork in metres, rallies and the match figures.', btn: 'Court calibration', act: openCourtModal };
+  if (!court) return { text: 'Calibrate the court.', why: 'Found from its painted lines or four clicks on its corners, for footwork in metres, rallies and the match figures.', btn: 'Court calibration', act: openCourtModal };
   if (players.length < 2) return { text: 'Only one player was tracked.', why: 'Run tracking again with the other end ticked, for serves, outcomes and the score.', btn: 'Run tracking', act: openRunModal };
   if (q && q.n_open) return { text: `${q.n_open} question${q.n_open === 1 ? '' : 's'} waiting in Review.`, why: 'These are the contradictions the rally chain could not settle; a keypress answers each.', btn: 'Open Review', act: openReview };
   if (!st.project_path) return { text: 'Save the project to keep this session.', why: 'The next clip of the same player is then read against it in Over time.', btn: 'Save', act: () => saveProject(false) };
@@ -1260,7 +1270,9 @@ function openCourtModal() {
   const c = S.state.court;
   const bits = [];
   if (c && c.image_points && c.image_points.length) {
-    bits.push(`Calibrated with ${c.image_points.length} points (${c.preset}), reprojection error ${c.reprojection_error_m} m.`);
+    const d = c.source === 'detected' && c.detection;
+    if (d) bits.push(`Found from the painted lines and accepted by you: the same court in ${d.agreeing} of ${d.sampled} frames, ${Math.round(d.line_share * 100)}% of its lines found.`);
+    else bits.push(`Calibrated with ${c.image_points.length} points (${c.preset}), reprojection error ${c.reprojection_error_m} m.`);
     if (c.camera) bits.push(`Camera ${c.camera.height_m.toFixed(2)} m high, ${describeCameraSpot(c.camera)}.`);
     else if (S.state.court_camera_error) bits.push(`Net posts not usable: ${S.state.court_camera_error}`);
     else bits.push('No camera geometry: far-court positions carry an uncorrected bias.');
@@ -1268,6 +1280,53 @@ function openCourtModal() {
     bits.push('Not calibrated.');
   }
   $('#court-status').textContent = bits.join(' ');
+}
+// Looking for the court, and asking about what was found. The search stores
+// nothing: its result is a proposal drawn over the video, and it becomes the
+// calibration only on "Use this court". A court several frames agreed on can
+// still be one line off, and the person who filmed it can see that at a
+// glance where no score can.
+function renderCourtProposal() {
+  const bar = $('#court-proposal'); const p = S.courtProposal; const busy = !!S.courtFindJob;
+  bar.classList.toggle('hidden', !p && !busy);
+  $('#court-proposal-accept').classList.toggle('hidden', !p);
+  $('#court-proposal-decline').classList.toggle('hidden', !p);
+  $('#court-proposal-stop').classList.toggle('hidden', !busy);
+  if (p) {
+    $('#court-proposal-text').textContent = 'Is this the court?';
+    $('#court-proposal-check').textContent = `The same court in ${p.agreeing} of ${p.sampled} frames. Check every blue line lies on a painted line, here and on another frame, before using it.`;
+  } else if (busy) {
+    $('#court-proposal-check').textContent = '';
+  }
+}
+async function findCourt() {
+  if (S.courtFindJob) return;
+  closeModals(); S.courtProposal = null; S.courtPick = null;
+  try {
+    const { job_id } = await api('POST', `/api/projects/${S.pid}/court/find`);
+    S.courtFindJob = job_id; $('#court-proposal-text').textContent = 'Looking for the court'; renderCourtProposal(); renderVideo();
+    const res = await pollJob(job_id, (j) => { $('#court-proposal-text').textContent = j.message || 'Looking for the court'; });
+    S.courtFindJob = null;
+    const p = res && res.result;
+    if (res.state === 'cancelled') setStatus('Stopped looking for the court');
+    else if (!p || !p.found) setStatus(`No court proposed. ${p && p.reason ? p.reason : ''} Court calibration lets you click it instead.`);
+    else { S.courtProposal = p; setStatus('A court was found: accept or decline it under the video'); if (p.frame != null) seek(p.frame); }
+  } catch (e) { S.courtFindJob = null; setStatus(e.message, true); }
+  renderCourtProposal(); renderVideo();
+}
+async function acceptCourtProposal() {
+  const p = S.courtProposal; if (!p) return;
+  const body = { preset: 'detected', image_points: p.image_points, court_points: p.court_points, frame: p.frame, source: 'detected', detection: { sampled: p.sampled, voting: p.voting, agreeing: p.agreeing, rival: p.rival, line_share: p.line_share, coverage: p.coverage } };
+  try {
+    const st = await api('PUT', `/api/projects/${S.pid}/court`, body);
+    S.courtProposal = null; applyState(st); await loadPose(); renderAll();
+    setStatus('Court calibrated from its painted lines. Net-post tops are not part of it: click them in Court calibration for camera height.');
+  } catch (e) { setStatus(e.message, true); }
+  renderCourtProposal(); renderVideo();
+}
+function declineCourtProposal() {
+  S.courtProposal = null; renderCourtProposal(); renderVideo();
+  setStatus('Proposal dropped; nothing was stored. Court calibration lets you click the court instead.');
 }
 function describeCameraSpot(cam) {
   const [x, y] = cam.ground_point;
@@ -2231,6 +2290,10 @@ function bindUI() {
   window.addEventListener('drop', (e) => { e.preventDefault(); $('#welcome').classList.remove('dropping'); const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) uploadFile(f); });
   try { S.sidePage = localStorage.getItem('mikiri.sidePage') || 'movement'; } catch (e) { /* private mode */ }
   $('#court-start').addEventListener('click', startCourtPick);
+  $('#court-find').addEventListener('click', findCourt);
+  $('#court-proposal-accept').addEventListener('click', acceptCourtProposal);
+  $('#court-proposal-decline').addEventListener('click', declineCourtProposal);
+  $('#court-proposal-stop').addEventListener('click', () => { if (S.courtFindJob) api('POST', `/api/jobs/${S.courtFindJob}/cancel`); });
   $('#court-clear').addEventListener('click', async () => { applyState(await api('DELETE', `/api/projects/${S.pid}/court`)); await loadPose(); closeModals(); renderAll(); });
   $('#show-court').addEventListener('change', renderVideo);
   $('#court-scope').addEventListener('change', (e) => { S.courtScope = e.target.value; S.heat = null; renderCourt(); });

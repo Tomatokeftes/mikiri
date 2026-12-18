@@ -24,7 +24,8 @@
         "moves are counted per trip to a corner, not per run of fast frames",
         "the split-step signal survives the perspective drift",
         "the opponent is tracked on his own side of the net, and neither the umpire on his chair nor the spectator above the far baseline takes his place",
-        "the rally chain finds contacts on both sides, asks who won rather than guessing, and states no result"
+        "the rally chain finds contacts on both sides, asks who won rather than guessing, and states no result",
+        "the court is found from its painted lines with the far half hidden behind the net, where a court one line off scores almost as well on any single frame and only the vote across frames tells them apart"
       ],
       "click": [869.0, 600.0],
       "click_note": "the near player's torso in the first frame, for the tracking click",
@@ -145,7 +146,8 @@
         "the 29 points of game one come out as about that many stretches of the court being visible, at a rally-length median",
         "without a calibration the clip is not split at all rather than split backwards: above ten camera cuts the motion threshold is inverted, and a wrong answer that looks right is worse than none",
         "the shuttle itself is found, on frames whose positions were read off the picture by eye rather than taken from the detector's own output",
-        "the brightness gate keeps the shuttle inside the candidate cap: plain motion leaves it ranked as low as 37th of about forty blobs, and only twelve are kept"
+        "the brightness gate keeps the shuttle inside the candidate cap: plain motion leaves it ranked as low as 37th of about forty blobs, and only twelve are kept",
+        "the court is found without a click, by the frames that show it: the close-ups, replays and crowd shots find no court and cast no vote"
       ],
       "game_one": {
         "trim": [10650, 39100],
@@ -215,7 +217,8 @@
       "guards": [
         "four people are tracked on real doubles footage, two on each side, and nobody is confused with the umpire on his chair or the spectators above the far baseline",
         "the cuts between points on a locked-off camera are found as splices and end the stretches of play, where the whole-picture cut test found none of them and eight points were one 90 s stretch",
-        "the clicked partner keeps his tracker through crossings and cuts, read off the two near players' shoes, and the far pair, alike down to the shoes and too small to read, are marked unresolved rather than guessed between"
+        "the clicked partner keeps his tracker through crossings and cuts, read off the two near players' shoes, and the far pair, alike down to the shoes and too small to read, are marked unresolved rather than guessed between",
+        "the court is found from its lines on the clip no preset can be clicked on, with four points that are inside the picture"
       ],
       "identity_truth": {
         "note": "The two Korean players wear identical shirts and shorts and different shoes, Lee red and Yoo yellow; the hue of the saturated pixels at each track's foot keypoints, smoothed over half a second, says which person each tracker is on, and the two near trackers show opposite colours on 4,641 to 5,131 of the 5,614 frames of game one depending on the run. Measured on 2026-09-25 over game one with four players: continuity alone swapped the two near trackers sixteen times, ten at crossings and six at the cuts between points, and the clicked player (Yoo) had his own tracker on 63% of the readable frames. With appearance re-settling the pair on chroma, part by part, as a streak of five verdicts on every clean frame, and no signature read under 200 px: four events, two of them the corrections, 98.7% of readable frames on Yoo, and the far pair unresolved on all 73 of their decisions.",
@@ -260,7 +263,8 @@
           [6.1, 13.4],
           [0.0, 13.4]
         ],
-        "line_share": 0.6
+        "line_share": 0.6,
+        "detected_note": "Compared with the court finder on 2026-11-26 and left as it is, because the doubles tracking figures above were measured with it. The finder's court differs from this one by 7.9 px RMS over the lines in the picture (41 px at worst, at the near-left edge) and finds more of the paint: on frame 13586 this calibration scores 0.67 of its lines and the finder's 0.84. Read by eye on the overlay, the finder's lines sit on the left sidelines where these run a few pixels outside them. So this is the looser of the two, and a re-measurement of the doubles work should start from the finder's."
       },
       "note": "The first doubles footage in this repo. Each pair is in matching kit, which is the case a colour signature cannot help with, so it tests the honest path for partner identity first. Selected points, not a match, so the serve chain can be checked against the scoreboard at each serve but never across the gaps between stretches."
     },
@@ -276,7 +280,25 @@
       "duration_s": 2116.1,
       "edited": false,
       "guards": [],
-      "matches_note": "By eye from a contact sheet: a pair in black against a pair in white from the start to about 1360 s, then a second match with different players until the end. Both pairs of the first match are in matching kit within the pair. Not yet calibrated: the near court sits between two neighbouring courts whose lines run into the picture, and the near baseline is at the bottom edge, so the calibration needs the line fit rather than four clicks and has not been done.",
+      "matches_note": "By eye from a contact sheet: a pair in black against a pair in white from the start to about 1360 s, then a second match with different players until the end. Both pairs of the first match are in matching kit within the pair. The near court sits between two neighbouring courts whose lines run into the picture, and the near baseline is at the bottom edge, so it could not be calibrated by four clicks; the court below is the court finder's.",
+      "court": {
+        "preset": "detected",
+        "frame": 79354,
+        "note": "Found by mikiri.courtfind on 2026-11-26, not clicked and not yet confirmed by the user. Twenty frames across the whole recording: all twenty voted, nineteen for this court and one for another, and the refit on the median of nine of them finds 0.85 of its lines with 0.86 of the court in the picture. The points are the ends of the near short service line and the far doubles corners, the widest rectangle of court lines whose corners are all in frame; the near baseline is not. Checked by eye on one overlay by the assistant: the model's net line, which the fit never used, runs through the bases of both yellow posts at about (767, 658) and (1689, 770). No hand-made calibration of this clip exists to compare with, so nothing here says how many centimetres it is off.",
+        "image_points": [
+          [580.74, 704.86],
+          [1643.99, 860.97],
+          [1763.48, 616.49],
+          [1130.74, 566.09]
+        ],
+        "world_points": [
+          [0.0, 4.72],
+          [6.1, 4.72],
+          [6.1, 13.4],
+          [0.0, 13.4]
+        ],
+        "line_share": 0.85
+      },
       "note": "The realistic club case the doubles work is for: uncut, with the walk-backs between points, sixty frames a second and the whole near court in frame. Nothing asserts on it yet; the broadcast clip (doubles_lee_yoo_fu_zhang) is where the doubles tracking is measured first, because its scoreboard and its two shoe colours give ground truth this clip lacks."
     },
     {

@@ -888,6 +888,43 @@ between them on noise would put one player's shots in the other's record --
 the same class of mistake as reporting a number the measurement cannot
 defend. The review queue is where an unresolved crossing goes next.
 
+## The court is proposed from its lines, by a vote, and the user decides
+
+The court had to be clicked before anything tactical could run, and on the
+doubles clip it could not be clicked at all. `courtfind.py` fits the court
+model to the painted lines instead (`docs/court-detection.md`).
+
+The decision that matters is what to believe. On single frames the right
+court's line share ran from 0.50 to 0.91 and wrong courts covering the
+picture reached 0.66: a court laid one line off its place still finds paint
+under most of its own lines, so the ranges overlap and no threshold on one
+frame is defensible. What separates them is that the right court is the same
+in every frame and the wrong ones depend on where the players stood. So
+twenty frames vote, a court needs three of them and twice the votes of its
+nearest rival, and it is refitted on the median of the frames that agreed.
+On the five benchmark clips with a court in view that proposed the right one
+every time, 1.4 to 7.9 px from the fitted calibrations, and it refused the
+three without.
+
+A vote cannot catch a wrong court that every frame agrees on. Nothing
+measured did that and nothing proves it cannot, which is the case the
+tactical module's amendment exists for: there is somebody to ask. The result
+is drawn over the video and stored only when accepted, and a calibration
+that came this way says so (`CourtCalibration.source`), because a click is a
+few pixels off and a detection is either on the lines or a whole line out,
+and whoever reads a surprising position later needs to know which to
+suspect.
+
+Two things were tried and are not in the code. A second score, the share of
+paint inside the court that the model explains, rated the wrong fits above
+the right ones on the doubles clip. And a floor-colour filter that kept one
+floor chose the advertising boards on the broadcast; the search now runs
+once per floor and lets the pixels rank the results.
+
+It is not run unasked. Feeding the proposal to the segmenter would close the
+uncalibrated-broadcast gap, but a wrong court there excludes real play, and
+that has not been measured.
+
 ## Coaching says at most three things, with the evidence attached
 
 Advice is capped at three cues because a list of twelve is a list of none.

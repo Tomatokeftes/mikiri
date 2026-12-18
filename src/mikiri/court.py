@@ -141,6 +141,17 @@ class CourtCalibration(BaseModel):
     camera: CameraGeometry | None = Field(
         None, description="Camera geometry recovered from the post tops"
     )
+    #: How the points were established. ``clicked`` is the user's own clicks;
+    #: ``detected`` is a court :mod:`mikiri.courtfind` proposed from the
+    #: painted lines and the user accepted on sight. Kept because the two
+    #: fail differently -- a click is off by a few pixels, a detection is
+    #: either on the lines or a whole line out -- and whoever reads a
+    #: surprising position later needs to know which to suspect.
+    source: str = "clicked"
+    detection: dict | None = Field(
+        None,
+        description="For a detected court: frames sampled, voting and agreeing, and line share",
+    )
 
     def is_valid(self) -> bool:
         """At least four matching points."""

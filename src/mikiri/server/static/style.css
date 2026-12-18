@@ -300,6 +300,10 @@ body.show-explain .timeline-legend.explain { display: flex; }
    is not, so the step reads the same width either way. */
 .next-step #next-step-why { flex: 1 1 auto; min-width: 0; }
 body:not(.show-explain) .next-step #next-step-text { flex: 1 1 auto; }
+/* The court finder's question sits in the same bar as the next step: it is
+   one, and the check it asks for is a withholding, so it is never hidden. */
+.court-proposal #court-proposal-text { flex: 0 1 auto; font-weight: 500; }
+.court-proposal #court-proposal-check { flex: 1 1 auto; min-width: 0; }
 
 /* ---------------------------------------------------------------- panels */
 

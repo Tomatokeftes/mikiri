@@ -93,6 +93,7 @@ Notes that will otherwise cost time:
 | --- | --- |
 | `geometry.py` | camera on the court plane: height recovery from the net posts, off-plane bias, covariance propagation, view classification |
 | `court.py` | court calibration, the top-down track, heat map, footwork metrics |
+| `courtfind.py` | proposing the court from its painted lines: one frame's best fit, a vote across twenty frames, and a refusal when they do not agree |
 | `segments.py` | what each frame of the raw clip *is* -- play, idle, interval, another scene -- before pose runs |
 | `rally.py` | bouts of play and the rests between them |
 | `match.py` | the rally chain: serves, outcomes and scores from the five constraints, every fact with its provenance, contradictions as questions |
@@ -191,6 +192,15 @@ Verified:
   (`tests/test_match.py`): a missing rally raises one question at the first
   serve that exposes it, a missed contact one at the contact that exposes
   it, the headline stays withheld until nothing in it is unreviewed.
+* The court finder's proposal on the four clips that have a fitted
+  calibration to compare with (`docs/court-detection.md`, 2026-11-26): 1.4
+  to 2.1 px from it on the three singles clips and 7.9 px on the doubles
+  clip, where the proposal finds more of the paint than the manifest does
+  (0.84 of its lines against 0.67). Refused on the three clips with no
+  findable court. **Single frames are not verified and are not to be
+  trusted**: right answers scored 0.50 to 0.91 and wrong ones up to 0.66,
+  so only the vote across frames separates them, and that is the reason the
+  result is a proposal the user accepts.
 
 Not verified, and the module docstrings say so:
 
@@ -202,6 +212,15 @@ Not verified, and the module docstrings say so:
 
 * The split-step detector against hand-labelled frames. It finds a two-footed
   rise before a move, which is a split step *or* a recovery push-off.
+* The court finder on `doubles_club_hall`, in centimetres. Nineteen of
+  twenty frames agree and the model's net line runs through both post bases
+  on the one overlay looked at, but no hand-made calibration of that clip
+  exists, and the user has not confirmed the overlay. The calibration is in
+  the manifest marked as detected. Nor on any hall with a glossy wooden or
+  multi-sport floor: of six frames captured from public videos, the three
+  raised tournament views were right by eye and the three club and sports
+  hall views were wrong, one of them a hundredth under the bar that keeps a
+  frame from voting.
 * **The stroke descriptor's forehand/backhand axis is wrong on this footage,
   and the contact bar still lets non-contacts through.** Two defects the user
   found by watching the showcase clip, both measured afterwards. On game one
@@ -491,10 +510,13 @@ Known gaps:
   Whether a livelier crowd would is still unmeasured. The not-badminton path
   has now met a real broadcast's adverts, replays, close-ups and crowd shots
   on game one of `momota_lindan_broadcast`, and excludes every one of them
-  -- but only through the court's lines, so only on a calibrated clip.
-  Nothing detects the court by itself, which is the whole of the remaining
-  broadcast gap: an uncalibrated directed clip is now kept whole and says so
-  rather than being split wrongly, and that costs every frame tracked.
+  -- but only through the court's lines, so only on a calibrated clip. The
+  court can now be found without a click (`courtfind.py`), but only when the
+  user asks and accepts it: the segmenter does not run the finder itself, so
+  an uncalibrated directed clip is still kept whole and says so rather than
+  being split wrongly, and that costs every frame tracked. Feeding the
+  proposal to `court_visibility` unasked is the remaining broadcast gap, and
+  it needs measuring first, because a wrong court there excludes real play.
 
 ## Feedback to act on
 
@@ -582,9 +604,11 @@ in their words as far as possible; each is a real defect, not a preference:
   scores them near 8, far 23 against the true 8-21, withholds the headline,
   and raises 244 questions -- unverified beyond the score, and the contact
   count of 693 for 29 points says contact detection over-triggers on this
-  footage. The remaining broadcast gap is upstream of all of it: the court
-  has to be clicked before the first run, and nothing detects it
-  automatically.
+  footage. The broadcast gap that was upstream of all of it -- the court had
+  to be clicked before the first run -- is half closed: Find the court
+  proposes it from the painted lines and lands 1.4 px from this clip's
+  fitted calibration, but it runs when asked and is stored when accepted,
+  not automatically.
 
 ## Where it is going
 
