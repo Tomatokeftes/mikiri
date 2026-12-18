@@ -167,6 +167,10 @@ class CourtBody(BaseModel):
     court_points: list[list[float]] | None = None
     frame: int | None = None
     post_tops: list[list[float]] | None = None
+    #: ``detected`` when the points are an accepted proposal, with what the
+    #: proposal rested on; anything else is the user's clicks.
+    source: str = "clicked"
+    detection: dict | None = None
 
 
 class SaveBody(BaseModel):
@@ -578,11 +582,33 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         s = session(pid)
         try:
             s.set_court(
-                body.preset, body.image_points, body.court_points, body.frame, body.post_tops
+                body.preset,
+                body.image_points,
+                body.court_points,
+                body.frame,
+                body.post_tops,
+                body.source,
+                body.detection,
             )
         except ValueError as exc:
             raise HTTPException(400, str(exc)) from exc
         return s.state()
+
+    @app.post("/api/projects/{pid}/court/find")
+    def find_court(pid: str) -> dict:
+        """Search the clip for its court and return a proposal for the user to judge.
+
+        A job, because it reads twenty frames spread across the clip and
+        takes a second or two on each. It stores nothing: the result is drawn
+        over the video and becomes the calibration only when accepted.
+        """
+        s = session(pid)
+
+        def work(job: Job) -> dict:
+            return s.find_court(job.check_cancel, job.set_progress)
+
+        job = st.jobs.start("court_find", work)
+        return {"job_id": job.id}
 
     @app.delete("/api/projects/{pid}/court")
     def clear_court(pid: str) -> dict:

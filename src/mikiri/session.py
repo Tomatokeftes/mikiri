@@ -691,8 +691,13 @@ class ProjectSession:
         court_points: list[list[float]] | None = None,
         frame: int | None = None,
         post_tops: list[list[float]] | None = None,
+        source: str = "clicked",
+        detection: dict | None = None,
     ) -> CourtCalibration:
         """Store a court calibration from clicked image points (raises ``ValueError``).
+
+        ``source`` and ``detection`` record a court that was proposed by
+        :meth:`find_court` and accepted, rather than clicked.
 
         ``post_tops`` is the optional pair of net-post tops. When both are given
         the camera's position and height are recovered from them, which corrects
@@ -716,6 +721,8 @@ class ProjectSession:
             frame=frame,
             reprojection_error_m=round(float(err), 4),
             post_tops_image=tops,
+            source="detected" if source == "detected" else "clicked",
+            detection=detection if source == "detected" else None,
         )
         if len(tops) >= 2:
             try:
@@ -731,6 +738,25 @@ class ProjectSession:
             self.project.court = calib
             self._invalidate()
             return self.project.court
+
+    def find_court(
+        self,
+        check_cancel: Callable[[], None] | None = None,
+        progress: Callable[[float, str], None] | None = None,
+    ) -> dict:
+        """Look for the court in the trimmed range and return a proposal, storing nothing.
+
+        The proposal is for the user to accept or decline on sight of it drawn
+        over the video; accepting is a call to :meth:`set_court` with the
+        points it carries. Nothing is stored here on purpose: a court the
+        frames agreed on can still be the wrong court, and only the person
+        who filmed it can say (see :mod:`mikiri.courtfind`).
+        """
+        from mikiri.courtfind import find_court, sample_frames
+
+        frames = sample_frames(self.project.trim_start, self.project.trim_end + 1)
+        with VideoReader(self.info.path, self.info) as reader:
+            return find_court(reader.read, frames, check_cancel, progress).to_dict()
 
     def clear_court(self) -> None:
         """Remove the court calibration."""

@@ -221,6 +221,16 @@ def test_ui_smoke(server: str, demo_video: Path, tmp_path: Path):
         page.uncheck("#swap-lr")
         page.wait_for_function("JL.S.state.swap_lr === false")
 
+        # Find the court: the demo clip has none, so the search has to come back
+        # with a refusal and its reason, store nothing, and leave the clicks
+        # available. A proposal bar left up with nothing to accept, or a
+        # calibration appearing from a clip with no court in it, is the failure.
+        page.click("#court-btn")
+        page.click("#court-find")
+        expect(page.locator("#status")).to_contain_text("No court proposed", timeout=120000)
+        expect(page.locator("#court-proposal")).to_be_hidden()
+        assert page.evaluate("JL.S.state.court") is None
+
         # Court calibration, floor points only: click four, the court map appears.
         page.click("#court-btn")
         page.select_option("#court-preset", "half_doubles")

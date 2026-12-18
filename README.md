@@ -136,8 +136,13 @@ the pack stands on its own. Angle conventions are documented in
 
 ## Court calibration and footwork
 
-Click the four court corners you can see (or the near half, or the near
-baseline plus the short-service line) once per clip and Mikiri maps the
+Press **Find the court** and Mikiri looks for the painted lines in twenty
+frames across the clip, and shows you the court it found drawn over the video
+when most of them agree; nothing is stored until you accept it. It refuses
+when the frames disagree, when the court is mostly out of the picture, and on
+floors that carry other sports' lines ([docs/court-detection.md](docs/court-detection.md)).
+Or click the four court corners you can see (or the near half, or the near
+baseline plus the short-service line). Either way, once per clip, Mikiri maps the
 player's feet onto a top-down court in metres: a court map with the track,
 heat map and current position next to the video, footwork metrics (distance,
 average and peak speed, direction changes, base position, time per zone,

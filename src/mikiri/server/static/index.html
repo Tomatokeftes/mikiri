@@ -119,8 +119,16 @@
         <input id="trim-out" type="number" min="0" value="0" aria-label="Out point, frame">
         <span id="trim-summary" class="muted"></span>
         <span class="spacer"></span>
-        <button class="btn" id="court-setup-btn" title="Four clicks on the court corners: footwork in metres, rallies and the match figures">Court calibration</button>
+        <button class="btn" id="court-setup-btn" title="Find the court from its painted lines, or click its corners: footwork in metres, rallies and the match figures">Court calibration</button>
         <button class="btn primary" id="run-btn">Run tracking</button>
+      </div>
+      <div id="court-proposal" class="next-step court-proposal hidden" role="status">
+        <span class="next-label">Court</span>
+        <span id="court-proposal-text"></span>
+        <span class="small-text" id="court-proposal-check"></span>
+        <button class="btn small primary" id="court-proposal-accept">Use this court</button>
+        <button class="btn small" id="court-proposal-decline">Not right</button>
+        <button class="btn small" id="court-proposal-stop">Stop</button>
       </div>
       <div id="next-step" class="next-step hidden">
         <span class="next-label">Next</span>
@@ -471,8 +479,11 @@
 
   <div class="modal hidden" id="modal-court" role="dialog" aria-modal="true" tabindex="-1">
     <div class="modal-title">Court calibration</div>
-    <p class="muted small-text">Maps the floor in the video to a top-down court in metres. Choose which court points you can see, then click them on the video in the order given. Any frame works; the camera must not move during the clip.</p>
+    <p class="muted small-text">Maps the floor in the video to a top-down court in metres. The camera must not move during the clip.</p>
     <div class="col">
+      <button class="btn primary" id="court-find" title="Looks for the painted lines in twenty frames across the trimmed range and proposes a court only when most of them found the same one">Find the court</button>
+      <p class="small-text">You are shown what it found, drawn over the video, and nothing is stored until you accept it. It refuses when the frames disagree, when the court is mostly out of the picture, and on a floor that carries other sports' lines too.</p>
+      <p class="muted small-text">Or click it yourself: choose which court points you can see, then click them on the video in the order given. Any frame works.</p>
       <label>Points to click <select id="court-preset"></select></label>
       <div id="court-hint" class="small-text"></div>
       <label class="check"><input type="checkbox" id="court-posts" checked> Also click both net-post tops</label>
@@ -482,7 +493,7 @@
     <div class="modal-actions">
       <button class="btn" id="court-clear">Clear calibration</button>
       <button class="btn" data-close>Cancel</button>
-      <button class="btn primary" id="court-start">Start clicking</button>
+      <button class="btn" id="court-start">Start clicking</button>
     </div>
   </div>
 
